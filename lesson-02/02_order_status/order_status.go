@@ -4,6 +4,21 @@ package order_status
 // unknown и active (new + paid + shipped) в указанном порядке.
 // Любой статус, не равный одному из четырёх известных, считается unknown.
 func CountStatuses(statuses []string) (newCount, paidCount, shippedCount, cancelledCount, unknownCount, activeCount int) {
-	// TODO: используйте range и switch.
-	return 0, 0, 0, 0, 0, 0
+	for _, status := range statuses {
+		switch status {
+		case "new":
+			newCount++
+		case "paid":
+			paidCount++
+		case "shipped":
+			shippedCount++
+		case "cancelled":
+			cancelledCount++
+		default:
+			unknownCount++
+		}
+	}
+
+	activeCount = newCount + paidCount + shippedCount
+	return newCount, paidCount, shippedCount, cancelledCount, unknownCount, activeCount
 }
