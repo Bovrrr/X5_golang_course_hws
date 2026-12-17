@@ -4,6 +4,7 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
+	"time"
 
 	"example.com/order-service/internal/handler"
 	"example.com/order-service/internal/repository/memory"
@@ -13,7 +14,7 @@ import (
 func main() {
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
 	repository := memory.NewOrderRepository()
-	orderService := service.NewOrderService(repository)
+	orderService := service.NewOrderService(repository, time.Now)
 	router := handler.NewRouter(orderService, logger)
 
 	address := envOrDefault("HTTP_ADDR", ":8080")
