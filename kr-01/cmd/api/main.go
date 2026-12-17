@@ -6,11 +6,16 @@ import (
 	"os"
 	"time"
 
+	_ "example.com/order-service/docs"
 	"example.com/order-service/internal/handler"
 	"example.com/order-service/internal/repository/memory"
 	"example.com/order-service/internal/service"
 )
 
+// @title			Order Service API
+// @version		1.0
+// @description	Backend service for creating orders and tracking their status (control work 1).
+// @BasePath		/
 func main() {
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
 	repository := memory.NewOrderRepository()
