@@ -2,6 +2,7 @@ package memory
 
 import (
 	"context"
+	"slices"
 
 	"example.com/order-service/internal/order"
 )
@@ -19,21 +20,44 @@ func NewOrderRepository() *OrderRepository {
 }
 
 func (r *OrderRepository) Create(_ context.Context, value order.Order) (order.Order, error) {
-	// TODO: assign an ID and store the order.
-	return order.Order{}, order.ErrNotImplemented
+	stored := cloneOrder(value)
+	stored.ID = r.nextID
+	r.nextID++
+	r.items = append(r.items, stored)
+	return cloneOrder(stored), nil
 }
 
 func (r *OrderRepository) GetByID(_ context.Context, id int64) (order.Order, error) {
-	// TODO: return ErrOrderNotFound when the order does not exist.
-	return order.Order{}, order.ErrNotImplemented
+	for _, o := range r.items {
+		if o.ID == id {
+			return cloneOrder(o), nil
+		}
+	}
+	return order.Order{}, order.ErrOrderNotFound
 }
 
 func (r *OrderRepository) List(_ context.Context) ([]order.Order, error) {
-	// TODO: return all stored orders in creation order without exposing mutable internal state.
-	return nil, order.ErrNotImplemented
+	result := make([]order.Order, 0, len(r.items))
+	for _, o := range r.items {
+		result = append(result, cloneOrder(o))
+	}
+	return result, nil
 }
 
 func (r *OrderRepository) Update(_ context.Context, value order.Order) (order.Order, error) {
-	// TODO: replace an existing order or return ErrOrderNotFound.
-	return order.Order{}, order.ErrNotImplemented
+	for i := range r.items {
+		if r.items[i].ID == value.ID {
+			r.items[i] = cloneOrder(value)
+			return cloneOrder(r.items[i]), nil
+		}
+	}
+	return order.Order{}, order.ErrOrderNotFound
+}
+
+// cloneOrder returns a copy that shares no slices with the original,
+// so callers cannot change stored orders behind the repository's back.
+func cloneOrder(value order.Order) order.Order {
+	value.Items = slices.Clone(value.Items)
+	value.History = slices.Clone(value.History)
+	return value
 }
