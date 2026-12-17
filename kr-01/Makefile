@@ -1,4 +1,4 @@
-.PHONY: run build test cover fmt vet check
+.PHONY: run build test cover fmt vet check swagger
 
 run:
 	go run ./cmd/api
@@ -20,3 +20,6 @@ vet:
 	go vet ./...
 
 check: fmt vet test build
+
+swagger:
+	swag init -g cmd/api/main.go -o docs
