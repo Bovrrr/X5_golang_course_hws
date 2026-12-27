@@ -1,0 +1,57 @@
+# Only the gateway is published. The services and the database are reachable
+# inside the Compose network only.
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: shop
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env}
+      POSTGRES_DB: orders
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+      - ./deploy/init-databases.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      # Over TCP, so it passes only after the init scripts have finished.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "shop", "-d", "orders"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  orders:
+    build: { context: ., args: { SERVICE: orders } }
+    environment:
+      DATABASE_URL: postgres://shop:${POSTGRES_PASSWORD}@db:5432/orders?sslmode=disable
+    depends_on:
+      db: { condition: service_healthy }
+
+  catalog:
+    build: { context: ., args: { SERVICE: catalog } }
+    environment:
+      DATABASE_URL: postgres://shop:${POSTGRES_PASSWORD}@db:5432/catalog?sslmode=disable
+    depends_on:
+      db: { condition: service_healthy }
+
+  cart:
+    build: { context: ., args: { SERVICE: cart } }
+    environment:
+      DATABASE_URL: postgres://shop:${POSTGRES_PASSWORD}@db:5432/cart?sslmode=disable
+      CATALOG_ADDR: catalog:9090
+      ORDERS_ADDR: orders:9090
+    depends_on:
+      db: { condition: service_healthy }
+
+  gateway:
+    build: { context: ., args: { SERVICE: gateway } }
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      ORDERS_ADDR: orders:9090
+      CATALOG_ADDR: catalog:9090
+      CART_ADDR: cart:9090
+      JWT_SECRET: ${JWT_SECRET:?set it in .env}
+      AUTH_LOGIN: ${AUTH_LOGIN:?set it in .env}
+      AUTH_PASSWORD: ${AUTH_PASSWORD:?set it in .env}
+    depends_on: [orders, catalog, cart]
+
+volumes:
+  pg-data:

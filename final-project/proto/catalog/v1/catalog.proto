@@ -1,0 +1,39 @@
+syntax = "proto3";
+
+package catalog.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "example.com/order-service/internal/gen/catalog/v1;catalogv1";
+
+// CatalogService owns products and their prices.
+service CatalogService {
+  rpc CreateProduct(CreateProductRequest) returns (Product);
+  rpc GetProduct(GetProductRequest) returns (Product);
+  rpc ListProducts(ListProductsRequest) returns (ListProductsResponse);
+}
+
+message Product {
+  int64 id = 1;
+  string name = 2;
+  int64 price = 3; // minimal currency units
+  google.protobuf.Timestamp created_at = 4;
+}
+
+message CreateProductRequest {
+  string name = 1;
+  int64 price = 2;
+}
+
+message GetProductRequest {
+  int64 id = 1;
+}
+
+message ListProductsRequest {
+  // Empty means all products.
+  repeated int64 ids = 1;
+}
+
+message ListProductsResponse {
+  repeated Product products = 1;
+}

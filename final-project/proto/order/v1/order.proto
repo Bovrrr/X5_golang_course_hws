@@ -1,0 +1,72 @@
+syntax = "proto3";
+
+package order.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "example.com/order-service/internal/gen/order/v1;orderv1";
+
+// OrderService owns orders, their statuses and history.
+service OrderService {
+  rpc CreateOrder(CreateOrderRequest) returns (Order);
+  rpc GetOrder(GetOrderRequest) returns (Order);
+  rpc ListOrders(ListOrdersRequest) returns (ListOrdersResponse);
+  rpc UpdateOrderStatus(UpdateOrderStatusRequest) returns (Order);
+  rpc GetOrderHistory(GetOrderHistoryRequest) returns (GetOrderHistoryResponse);
+}
+
+enum Status {
+  STATUS_UNSPECIFIED = 0;
+  STATUS_NEW = 1;
+  STATUS_PROCESSING = 2;
+  STATUS_COMPLETED = 3;
+  STATUS_CANCELLED = 4;
+}
+
+message Item {
+  string name = 1;
+  int64 quantity = 2;
+  int64 price = 3; // minimal currency units
+}
+
+message Order {
+  int64 id = 1;
+  repeated Item items = 2;
+  int64 total_price = 3;
+  Status status = 4;
+  google.protobuf.Timestamp created_at = 5;
+}
+
+message CreateOrderRequest {
+  repeated Item items = 1;
+  // Repeating a call with the same non-empty key returns the first order.
+  string idempotency_key = 2;
+}
+
+message GetOrderRequest {
+  int64 id = 1;
+}
+
+message ListOrdersRequest {}
+
+message ListOrdersResponse {
+  repeated Order orders = 1;
+}
+
+message UpdateOrderStatusRequest {
+  int64 id = 1;
+  Status status = 2;
+}
+
+message GetOrderHistoryRequest {
+  int64 id = 1;
+}
+
+message StatusChange {
+  Status status = 1;
+  google.protobuf.Timestamp changed_at = 2;
+}
+
+message GetOrderHistoryResponse {
+  repeated StatusChange changes = 1;
+}
